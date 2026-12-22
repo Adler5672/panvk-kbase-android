@@ -39,7 +39,7 @@ jobs:
           VENV="$RUNNER_TEMP/panvk-build-tools"
           python3 -m venv "$VENV"
           "$VENV/bin/pip" install --upgrade pip
-          "$VENV/bin/pip" install 'meson>=1.4.0' 'mako>=0.8.0' packaging
+          "$VENV/bin/pip" install 'meson>=1.4.0' 'mako>=0.8.0' packaging pyyaml
           echo "$VENV/bin" >> "$GITHUB_PATH"
 
       - name: Locate Android NDK
@@ -101,7 +101,7 @@ jobs:
           VENV="$RUNNER_TEMP/panvk-build-tools"
           python3 -m venv "$VENV"
           "$VENV/bin/pip" install --upgrade pip
-          "$VENV/bin/pip" install 'meson>=1.4.0' 'mako>=0.8.0' packaging
+          "$VENV/bin/pip" install 'meson>=1.4.0' 'mako>=0.8.0' packaging pyyaml
           echo "$VENV/bin" >> "$GITHUB_PATH"
 
       - name: Build glibc ICD
