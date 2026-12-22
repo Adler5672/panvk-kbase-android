@@ -32,7 +32,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential python3-pip python3-venv pkg-config file clang llvm llvm-18 libllvmspirvlib-18-dev spirv-tools lld libelf-dev libdrm-dev meson ninja-build bison flex cmake ccache zlib1g-dev libexpat1-dev
+          sudo apt-get install -y build-essential python3-pip python3-venv pkg-config file clang libclang-18-dev libclang-cpp18-dev llvm llvm-18 libllvmspirvlib-18-dev spirv-tools lld libelf-dev libdrm-dev meson ninja-build bison flex cmake ccache zlib1g-dev libexpat1-dev
 
       - name: Select matching LLVM 18
         run: |
@@ -43,6 +43,7 @@ jobs:
             ln -sf /usr/bin/llvm-config-18 "$LLVM_SHIM/llvm-config-$version"
           done
           echo "$LLVM_SHIM" >> "$GITHUB_PATH"
+          echo "LLVM_CONFIG=/usr/bin/llvm-config-18" >> "$GITHUB_ENV"
           echo "PKG_CONFIG_PATH=/usr/lib/llvm-18/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Install Mesa Python build tools
@@ -105,7 +106,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential python3-pip python3-venv pkg-config file clang llvm llvm-18 libllvmspirvlib-18-dev spirv-tools lld libelf-dev libdrm-dev meson ninja-build bison flex cmake ccache zlib1g-dev libexpat1-dev libx11-dev libxcb1-dev libxext-dev libxshmfence-dev libwayland-dev wayland-protocols
+          sudo apt-get install -y build-essential python3-pip python3-venv pkg-config file clang libclang-18-dev libclang-cpp18-dev llvm llvm-18 libllvmspirvlib-18-dev spirv-tools lld libelf-dev libdrm-dev meson ninja-build bison flex cmake ccache zlib1g-dev libexpat1-dev libx11-dev libxcb1-dev libxext-dev libxshmfence-dev libwayland-dev wayland-protocols
 
       - name: Select matching LLVM 18
         run: |
@@ -116,6 +117,7 @@ jobs:
             ln -sf /usr/bin/llvm-config-18 "$LLVM_SHIM/llvm-config-$version"
           done
           echo "$LLVM_SHIM" >> "$GITHUB_PATH"
+          echo "LLVM_CONFIG=/usr/bin/llvm-config-18" >> "$GITHUB_ENV"
           echo "PKG_CONFIG_PATH=/usr/lib/llvm-18/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Install Mesa Python build tools
