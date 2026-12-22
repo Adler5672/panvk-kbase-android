@@ -1,0 +1,109 @@
+name: G57 Kbase build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/g57-kbase.yml'
+      - 'patches/**'
+      - 'profiles/g57-v9-jm.json'
+      - 'scripts/**'
+      - 'sources.lock'
+  pull_request:
+    paths:
+      - '.github/workflows/g57-kbase.yml'
+      - 'patches/**'
+      - 'profiles/g57-v9-jm.json'
+      - 'scripts/**'
+      - 'sources.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-bionic:
+    name: Android Bionic ARM64
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3-pip pkg-config file clang llvm lld libelf-dev
+          python3 -m pip install --user meson ninja
+
+      - name: Locate Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="${ANDROID_NDK_LATEST_HOME:-}"
+          if [[ -z "$NDK" ]]; then
+            NDK="$(ls -d /usr/local/lib/android/sdk/ndk/* 2>/dev/null | sort -V | tail -n1)"
+          fi
+          test -n "$NDK"
+          test -d "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "ANDROID_NDK_ROOT=$NDK" >> "$GITHUB_ENV"
+          echo "Using NDK: $NDK"
+
+      - name: Fetch pinned Mesa
+        run: ./scripts/fetch-mesa.sh
+
+      - name: Apply G57 JM patches
+        run: ./scripts/apply-patches.sh --profile g57-v9-jm
+
+      - name: Build Android Bionic ICD
+        env:
+          PANVK_JOBS: 4
+        run: |
+          ./scripts/build-android.sh --profile g57-v9-jm --api 29 --ndk "$ANDROID_NDK_ROOT"
+
+      - name: Validate Android .so
+        run: |
+          ./scripts/validate-binary.sh --abi android dist/android-g57-v9-jm/libvulkan_panfrost.so
+          sha256sum dist/android-g57-v9-jm/libvulkan_panfrost.so > dist/android-g57-v9-jm/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panvk-g57-bionic
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/android-g57-v9-jm/libvulkan_panfrost.so
+            dist/android-g57-v9-jm/SHA256SUMS.txt
+
+  arm64-glibc:
+    name: glibc ARM64 ICD
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3-pip pkg-config file clang llvm lld libelf-dev libdrm-dev
+          python3 -m pip install --user meson ninja
+
+      - name: Build glibc ICD
+        env:
+          PANVK_JOBS: 4
+        run: |
+          ./scripts/build-glibc.sh --profile g57-v9-jm --jobs 2
+
+      - name: Validate glibc ICD
+        run: |
+          ./scripts/validate-binary.sh --abi glibc dist/glibc-g57-v9-jm/libvulkan_panfrost.so
+          sha256sum dist/glibc-g57-v9-jm/libvulkan_panfrost.so dist/glibc-g57-v9-jm/panfrost_icd.aarch64.json > dist/glibc-g57-v9-jm/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panvk-g57-glibc
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/glibc-g57-v9-jm/libvulkan_panfrost.so
+            dist/glibc-g57-v9-jm/panfrost_icd.aarch64.json
+            dist/glibc-g57-v9-jm/SHA256SUMS.txt

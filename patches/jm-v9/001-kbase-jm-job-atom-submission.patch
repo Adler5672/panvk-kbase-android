@@ -77,10 +77,14 @@ index 68aed39..41d9db8 100644
  struct kbase_kmod_dev {
     struct pan_kmod_dev base;
  
-@@ -126,6 +174,16 @@ struct kbase_kmod_dev {
+@@ -126,10 +174,20 @@ struct kbase_kmod_dev {
        base_kcpu_queue_id id;
        bool valid;
-    } kcpu_export;
+       bool pending;
+       uint64_t addr;
+       uint64_t target_minus_one;
+       int fence_fd;
+    } kcpu;
 +
 +   simple_mtx_t atoms_lock;
 +   simple_mtx_t atoms_read_lock;
@@ -164,7 +168,6 @@ index 68aed39..41d9db8 100644
 @@ -1421,6 +1525,11 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
     kbase_dev->kcpu.fence_fd = -1;
     simple_mtx_init(&kbase_dev->kcpu.lock, mtx_plain);
-    simple_mtx_init(&kbase_dev->kcpu_export.lock, mtx_plain);
 +   if (!is_csf) {
 +      kbase_dev->atom_stride = atom_stride;
 +      simple_mtx_init(&kbase_dev->atoms_lock, mtx_plain);
@@ -184,9 +187,9 @@ index 68aed39..41d9db8 100644
        pan_kmod_free(allocator, kbase_dev);
        return NULL;
     }
-@@ -1532,6 +1645,11 @@ kbase_kmod_dev_destroy(struct pan_kmod_dev *dev)
-    }
-    simple_mtx_destroy(&kbase_dev->kcpu_export.lock);
+@@ -1532,11 +1645,16 @@ kbase_kmod_dev_destroy(struct pan_kmod_dev *dev)
+    simple_mtx_unlock(&kbase_dev->kcpu.lock);
+    simple_mtx_destroy(&kbase_dev->kcpu.lock);
  
 +   if (!kbase_dev->is_csf) {
 +      simple_mtx_destroy(&kbase_dev->atoms_read_lock);
@@ -240,8 +243,7 @@ index 68aed39..41d9db8 100644
 +   }
 +
 +   const uint64_t bo_size = req.out.va_pages * page_size;
-+   kbase_bo->same_va =
-+      (req.out.flags & (BASE_MEM_SAME_VA | BASE_MEM_NEED_MMAP)) != 0;
++   kbase_bo->same_va = (req.out.flags & BASE_MEM_SAME_VA) != 0;
 +   kbase_bo->cpu_gpu_coherent =
 +      (req.out.flags & BASE_MEM_COHERENT_SYSTEM) != 0;
 +

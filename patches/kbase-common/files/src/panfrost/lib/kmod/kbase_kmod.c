@@ -1495,8 +1495,7 @@ kbase_kmod_import_dmabuf(struct pan_kmod_dev *dev,
     * NEED_MMAP regions return a real GPU VA with a separate CPU mapping).
     * Older DDKs report SAME_VA for dma-heap imports; this DDK (MediaTek,
     * CSF uAPI 1.21) reports NEED_MMAP, so the cases must not be lumped. */
-   kbase_bo->same_va =
-      (req.out.flags & (BASE_MEM_SAME_VA | BASE_MEM_NEED_MMAP)) != 0;
+   kbase_bo->same_va = (req.out.flags & BASE_MEM_SAME_VA) != 0;
    kbase_bo->cpu_gpu_coherent =
       (req.out.flags & BASE_MEM_COHERENT_SYSTEM) != 0;
 
