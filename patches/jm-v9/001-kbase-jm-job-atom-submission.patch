@@ -1,4 +1,4 @@
-From: abhay-byte <abhay02delhi@gmail.com>
+]633;E;awk '{ print\x3b if ($0 == "---") exit }' /tmp/panvk-project-baseline/patches/jm-v9/001-kbase-jm-job-atom-submission.patch;6a89ad9c-2084-459e-bbd2-a70af4178af1]633;CFrom: abhay-byte <abhay02delhi@gmail.com>
 Date: 2026-10-04
 Subject: [PATCH jm-v9 001] kbase: JM job atom submission
 
@@ -12,7 +12,7 @@ Validation test: validation/v9-jm/
 
 ---
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
-index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed323741db21 100644
+index 9a233a6df14..a36bdc7c8d2 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
 @@ -42,6 +42,7 @@
@@ -77,10 +77,10 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
  struct kbase_kmod_dev {
     struct pan_kmod_dev base;
  
-@@ -109,6 +157,16 @@ struct kbase_kmod_dev {
-       uint64_t target_minus_one;
-       int fence_fd;
-    } kcpu;
+@@ -126,6 +174,16 @@ struct kbase_kmod_dev {
+       base_kcpu_queue_id id;
+       bool valid;
+    } kcpu_export;
 +
 +   simple_mtx_t atoms_lock;
 +   simple_mtx_t atoms_read_lock;
@@ -94,7 +94,7 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
  };
  
  struct kbase_kmod_vm {
-@@ -1123,6 +1181,42 @@ kbase_kmod_alias_destroy(struct pan_kmod_dev *dev, uint64_t va, uint64_t size,
+@@ -1293,6 +1351,42 @@ kbase_kmod_alias_destroy(struct pan_kmod_dev *dev, uint64_t va, uint64_t size,
     munmap((void *)(uintptr_t)va, size * nents);
  }
  
@@ -137,7 +137,7 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
  static struct pan_kmod_dev *
  kbase_kmod_dev_create(int fd, uint32_t flags,
                        UNUSED const struct pan_kmod_driver *drv_info,
-@@ -1167,6 +1261,14 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
+@@ -1338,6 +1432,14 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
        return NULL;
     }
  
@@ -152,7 +152,7 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
     /* Map the tracking page.  The kernel requires this before any memory
      * operation. */
     void *tracking_page = mmap(NULL, 4096, PROT_NONE, MAP_SHARED, fd,
-@@ -1209,6 +1311,8 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
+@@ -1380,6 +1482,8 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
      * automatically and this is a no-op.  Failure is not fatal for
      * enumeration, but executable allocations will fail later, so warn. */
     struct kbase_ioctl_mem_exec_init exec_init = { .va_pages = 0x100000 };
@@ -161,10 +161,10 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
     if (ioctl(fd, KBASE_IOCTL_MEM_EXEC_INIT, &exec_init)) {
        mesa_logw("kbase: KBASE_IOCTL_MEM_EXEC_INIT failed: %s "
                  "(executable BO allocation will not work)", strerror(errno));
-@@ -1249,6 +1353,11 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
-    kbase_dev->dma_heap_fd = -1;
+@@ -1421,6 +1525,11 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
     kbase_dev->kcpu.fence_fd = -1;
     simple_mtx_init(&kbase_dev->kcpu.lock, mtx_plain);
+    simple_mtx_init(&kbase_dev->kcpu_export.lock, mtx_plain);
 +   if (!is_csf) {
 +      kbase_dev->atom_stride = atom_stride;
 +      simple_mtx_init(&kbase_dev->atoms_lock, mtx_plain);
@@ -173,7 +173,7 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
  
     if (is_csf && kbase_query_csif_info(fd, &kbase_dev->csif_info)) {
        mesa_loge("kbase: failed to query the CSF global interface");
-@@ -1297,6 +1406,10 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
+@@ -1429,6 +1538,10 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
        kbase_dev->base.flags &= ~PAN_KMOD_DEV_FLAG_OWNS_FD;
        pan_kmod_dev_cleanup(&kbase_dev->base);
        simple_mtx_destroy(&kbase_dev->kcpu.lock);
@@ -184,7 +184,7 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
        pan_kmod_free(allocator, kbase_dev);
        return NULL;
     }
-@@ -1352,6 +1465,11 @@ kbase_kmod_dev_destroy(struct pan_kmod_dev *dev)
+@@ -1524,6 +1637,11 @@ kbase_kmod_dev_destroy(struct pan_kmod_dev *dev)
     simple_mtx_unlock(&kbase_dev->kcpu.lock);
     simple_mtx_destroy(&kbase_dev->kcpu.lock);
  
@@ -193,10 +193,10 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
 +      simple_mtx_destroy(&kbase_dev->atoms_lock);
 +   }
 +
-    if (kbase_dev->user_reg_page)
-       munmap(kbase_dev->user_reg_page, 4096);
- 
-@@ -1435,6 +1553,74 @@ to_kbase_mem_flags(uint32_t kmod_flags)
+    if (kbase_dev->kcpu_export.valid) {
+       struct kbase_ioctl_kcpu_queue_delete delete = {
+          .id = kbase_dev->kcpu_export.id,
+@@ -1615,6 +1733,74 @@ to_kbase_mem_flags(uint32_t kmod_flags)
     return flags;
  }
  
@@ -271,7 +271,7 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
  static struct pan_kmod_bo *
  kbase_kmod_import_dmabuf(struct pan_kmod_dev *dev,
                           struct pan_kmod_vm *exclusive_vm, int fd,
-@@ -2007,6 +2193,373 @@ kbase_kmod_bo_set_label(UNUSED struct pan_kmod_dev *dev,
+@@ -2302,6 +2488,373 @@ kbase_kmod_bo_set_label(UNUSED struct pan_kmod_dev *dev,
   * ops vtable
   * ---------------------------------------------------------------------- */
  
@@ -646,7 +646,7 @@ index ec3a23846a5f4668ca0fb3e414b6d6d816953da5..699f1a4cb125db3c293a5f9c39e8ed32
     .dev_create             = kbase_kmod_dev_create,
     .dev_destroy            = kbase_kmod_dev_destroy,
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.h b/src/panfrost/lib/kmod/kbase_kmod.h
-index 7b54aba9386e4c51756ba289227d9c7667f72230..8c06126c802b49f8b779d593e201ed95504bd135 100644
+index 8397d6964b8..adac7e9cc17 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.h
 +++ b/src/panfrost/lib/kmod/kbase_kmod.h
 @@ -5,6 +5,7 @@

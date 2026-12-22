@@ -13,6 +13,8 @@ esac; done
 ARCH="$(python3 -c "import json;print(json.load(open('$ROOT/profiles/$PROFILE.json'))['panArch'])")"
 FRONTEND="$(python3 -c "import json;print(json.load(open('$ROOT/profiles/$PROFILE.json'))['frontend'])")"
 SERIES="common android kbase-common app-loader wsi"
+# The v9 JM series is layered on the shared CSF v11 implementation.
+if [ "$PROFILE" = "g57-v9-jm" ]; then SERIES="$SERIES csf csf-v11"; fi
 if [ "$FRONTEND" = "CSF" ]; then SERIES="$SERIES csf csf-v$ARCH"; else SERIES="$SERIES jm-v$ARCH"; fi
 # Universal ICD: jm-v9 sits on top of the csf-v11 series (v9 JM + v10-v14 CSF),
 # jm-v7 (Bifrost v6/v7 kbase unblock) on top of jm-v9.

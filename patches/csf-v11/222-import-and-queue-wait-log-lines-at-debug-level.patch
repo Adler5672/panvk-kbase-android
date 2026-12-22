@@ -1,4 +1,4 @@
-From 0cc973adedc8ec0d8cebb66238967c3438d9ef12 Mon Sep 17 00:00:00 2001
+]633;E;awk '/^diff --git / { exit } { print }' /tmp/panvk-project-baseline/patches/csf-v11/222-import-and-queue-wait-log-lines-at-debug-level.patch;6a89ad9c-2084-459e-bbd2-a70af4178af1]633;CFrom 0cc973adedc8ec0d8cebb66238967c3438d9ef12 Mon Sep 17 00:00:00 2001
 From: abhay-byte <zenithblue.dev@gmail.com>
 Date: Fri, 23 Oct 2026 06:04:36 +0000
 Subject: [PATCH 222/222] panvk/kbase: per-import and per-queue-wait log lines
@@ -25,10 +25,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
-index 8c38eafa..0c507432 100644
+index b321e6f958c..9a233a6df14 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
-@@ -1770,8 +1770,8 @@ kbase_kmod_import_dmabuf(struct pan_kmod_dev *dev,
+@@ -1769,8 +1769,8 @@ kbase_kmod_import_dmabuf(struct pan_kmod_dev *dev,
  
     pan_kmod_bo_init(&kbase_bo->base, dev, exclusive_vm, bo_size, flags,
                      handle);
@@ -40,7 +40,7 @@ index 8c38eafa..0c507432 100644
               (unsigned long long)req.out.gpu_va,
               (unsigned long long)req.out.va_pages,
 diff --git a/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c b/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c
-index 44af595e..a4b74719 100644
+index 44af595e2a5..a4b74719938 100644
 --- a/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c
 +++ b/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c
 @@ -1034,7 +1034,7 @@ kbase_queue_wait_current(struct panvk_gpu_queue *queue,
@@ -52,6 +52,3 @@ index 44af595e..a4b74719 100644
     return VK_SUCCESS;
  }
  
--- 
-2.55.0
-

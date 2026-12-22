@@ -1,4 +1,4 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+]633;E;awk '{ print\x3b if ($0 == "---") exit }' /tmp/panvk-project-baseline/patches/csf-v11/097-share-tls-and-fault-back-gpu-prerast-arenas.patch;6a89ad9c-2084-459e-bbd2-a70af4178af1]633;CFrom 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: abhay-byte <abhay02delhi@gmail.com>
 Date: Sat, 3 Oct 2026 22:00:00 +0530
 Subject: [PATCH] panvk: share TLS across command buffers and fault-back gpu_prerast arenas
@@ -26,12 +26,11 @@ Validation test: Need for Speed Most Wanted (i686 DXVK D3D9) 10 min gameplay, i6
 
 Generated-by: LLM
 ---
-
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
-index 66edcdb8f9f..76c64fbd02a 100644
+index 05b51804211..8ac149ccd67 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
-@@ -1709,10 +1709,14 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
+@@ -1708,10 +1708,14 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
     uint64_t alloc_gpu_va;
  
     if (kmod_flags & PAN_KMOD_BO_FLAG_ALLOC_ON_FAULT) {
@@ -236,6 +235,3 @@ index 2a4c78d5d4f..6fd68e513f4 100644
      panvk_priv_bo_unref(device->gpu_prerast_syncs);
      panvk_pool_free_mem(&device->gpu_prerast_tess_arena);
      panvk_pool_free_mem(&device->gpu_prerast_arena);
---
-2.51.0
-

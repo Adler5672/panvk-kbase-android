@@ -1,4 +1,4 @@
-From: abhay-byte <abhay02delhi@gmail.com>
+]633;E;awk '{ print\x3b if ($0 == "---") exit }' /tmp/panvk-project-baseline/patches/jm-v9/023-v9-tiler-heap-incremental-commit.patch;6a89ad9c-2084-459e-bbd2-a70af4178af1]633;CFrom: abhay-byte <abhay02delhi@gmail.com>
 Date: 2026-10-11
 Subject: [PATCH jm-v9 023] panvk/jm: v9 tiler heap committed in 2 MiB steps, one heap per overlap half biblioklept
 
@@ -26,15 +26,8 @@ Dependencies: jm-v9 001, 002
 Validation test: PanProbe all on a G57, /proc/<pid>/smaps or kbase mem_profile before/after (pending)
 
 ---
- src/panfrost/lib/kmod/kbase_kmod.c           | 26 +++++++++++++++++++++++++-
- src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c | 18 ++++++++++++++++++
- src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c  |  4 +++-
- src/panfrost/vulkan/panvk_device.h           |  3 +++
- src/panfrost/vulkan/panvk_vX_device.c        | 11 +++++++++++
- 5 files changed, 60 insertions(+), 2 deletions(-)
-
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
-index 1bc84c66dc09f815a6c2fb2957b7a9e0bd77c7ff..c71685a3faa1b609274fb192c429d85fd5090919 100644
+index 9b1ae685abb..ecd68d21a01 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
 @@ -93,6 +93,9 @@ struct base_jd_atom {
@@ -47,7 +40,7 @@ index 1bc84c66dc09f815a6c2fb2957b7a9e0bd77c7ff..c71685a3faa1b609274fb192c429d85f
  #define BASE_JD_EVENT_DONE     0x01
  #define BASE_JD_EVENT_ERR_MASK 0x40
  
-@@ -2080,6 +2083,18 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
+@@ -2078,6 +2081,18 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
        commit_pages = (kmod_flags & PAN_KMOD_BO_FLAG_NO_MMAP)
                          ? 0
                          : MIN2(extension, va_pages);
@@ -66,7 +59,7 @@ index 1bc84c66dc09f815a6c2fb2957b7a9e0bd77c7ff..c71685a3faa1b609274fb192c429d85f
     }
  
     /* MEM_ALLOC_EX (nr 59, 64 bytes) exists on CSF uAPI 1.9+ and the kernel
-@@ -2134,7 +2149,16 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
+@@ -2132,7 +2147,16 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
           },
        };
  
@@ -85,7 +78,7 @@ index 1bc84c66dc09f815a6c2fb2957b7a9e0bd77c7ff..c71685a3faa1b609274fb192c429d85f
           goto err_free_bo;
        }
 diff --git a/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c b/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c
-index 09400e9876fe05afbc7b87fdbe4f37c5e991504a..b7845edfb82f5f59f2d4d194fb47b7542913f79c 100644
+index 09400e9876f..b7845edfb82 100644
 --- a/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c
 +++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c
 @@ -325,6 +325,23 @@ panvk_per_arch(cmd_prepare_tiler_context)(struct panvk_cmd_buffer *cmdbuf,
@@ -121,7 +114,7 @@ index 09400e9876fe05afbc7b87fdbe4f37c5e991504a..b7845edfb82f5f59f2d4d194fb47b754
  
     pan_pack(&batch->tiler.ctx_templ, TILER_CONTEXT, cfg) {
 diff --git a/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c b/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c
-index cf4df1198b5b2b8478b11bcf88346413f94eeb8c..7a2023fb02e7d1f0be70c7c4215d73f6279c2d01 100644
+index cf4df1198b5..7a2023fb02e 100644
 --- a/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c
 +++ b/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c
 @@ -453,7 +453,9 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
@@ -136,7 +129,7 @@ index cf4df1198b5b2b8478b11bcf88346413f94eeb8c..7a2023fb02e7d1f0be70c7c4215d73f6
           bos[bo_idx++] = dev->sample_positions->bo;
           assert(bo_idx == nr_bos);
 diff --git a/src/panfrost/vulkan/panvk_device.h b/src/panfrost/vulkan/panvk_device.h
-index dd01c0e953ad7dbeb7ffe95e9e349d9a607c5ff5..5761db1b9273cfc85c87a57c4d2cd738c55aade0 100644
+index 2360575eaff..e23595cc5c4 100644
 --- a/src/panfrost/vulkan/panvk_device.h
 +++ b/src/panfrost/vulkan/panvk_device.h
 @@ -72,6 +72,9 @@ struct panvk_device {
@@ -150,7 +143,7 @@ index dd01c0e953ad7dbeb7ffe95e9e349d9a607c5ff5..5761db1b9273cfc85c87a57c4d2cd738
     struct panvk_priv_bo *sample_positions;
  
 diff --git a/src/panfrost/vulkan/panvk_vX_device.c b/src/panfrost/vulkan/panvk_vX_device.c
-index bfba7b310d5207490b86671cba9f35ad65ba7d4a..3e9f926df460126711d85a1ae28f98fcab927501 100644
+index 0ca5645bdaf..e25566ebac7 100644
 --- a/src/panfrost/vulkan/panvk_vX_device.c
 +++ b/src/panfrost/vulkan/panvk_vX_device.c
 @@ -759,6 +759,15 @@ panvk_per_arch(create_device)(struct panvk_physical_device *physical_device,

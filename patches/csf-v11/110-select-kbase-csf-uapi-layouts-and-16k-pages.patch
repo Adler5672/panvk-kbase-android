@@ -1,4 +1,4 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+]633;E;awk '{ print\x3b if ($0 == "---") exit }' /tmp/panvk-project-baseline/patches/csf-v11/110-select-kbase-csf-uapi-layouts-and-16k-pages.patch;6a89ad9c-2084-459e-bbd2-a70af4178af1]633;CFrom 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: abhay-byte <abhay02delhi@gmail.com>
 Date: Tue, 6 Oct 2026 00:30:00 +0530
 Subject: [PATCH] kbase: select CSF uAPI layouts by version, support 16 KiB
@@ -40,14 +40,8 @@ Mesa base range: 5a07217f
 Dependencies: csf-v11/109, jm-v9/004 (series order)
 Validation test: host assert test of kbase_csf_group_create_layouts / kbase_csf_tiler_heap_init_layouts (worklogs/driver-remaining/110-kbase-csf-uapi-layouts.md); universal Android ICD v9-v14 build
 ---
- include/drm-uapi/mali_kbase_ioctl.h          |  21 ++
- src/panfrost/lib/kmod/kbase_kmod.c           | 287 ++++++++++++++++++---------
- src/panfrost/lib/kmod/kbase_kmod.h           |  42 ++++
- src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c |  12 +-
- 4 files changed, 264 insertions(+), 98 deletions(-)
-
 diff --git a/include/drm-uapi/mali_kbase_ioctl.h b/include/drm-uapi/mali_kbase_ioctl.h
-index bac721e..3c6f4d2 100644
+index bac721e26f1..3c6f4d28af4 100644
 --- a/include/drm-uapi/mali_kbase_ioctl.h
 +++ b/include/drm-uapi/mali_kbase_ioctl.h
 @@ -577,6 +577,26 @@ struct kbase_ioctl_kcpu_queue_enqueue {
@@ -86,7 +80,7 @@ index bac721e..3c6f4d2 100644
     struct {
        __u64 gpu_heap_va;
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
-index 68aed39..b7194a6 100644
+index 8ac149ccd67..abd1bd0db16 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
 @@ -98,6 +98,17 @@ struct kbase_kmod_dev {
@@ -425,7 +419,7 @@ index 68aed39..b7194a6 100644
     struct kbase_kmod_bo *kbase_bo =
        pan_kmod_dev_alloc(dev, sizeof(*kbase_bo));
     if (!kbase_bo)
-@@ -1660,7 +1740,7 @@ kbase_kmod_bo_alloc_dmabuf(struct pan_kmod_dev *dev, uint64_t size,
+@@ -1659,7 +1739,7 @@ kbase_kmod_bo_alloc_dmabuf(struct pan_kmod_dev *dev, uint64_t size,
  {
     struct kbase_kmod_dev *kbase_dev =
        container_of(dev, struct kbase_kmod_dev, base);
@@ -434,7 +428,7 @@ index 68aed39..b7194a6 100644
     struct dma_heap_allocation_data alloc = {
        .len = ALIGN_POT(size, page_size),
        .fd_flags = O_RDWR | O_CLOEXEC,
-@@ -1691,7 +1771,7 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
+@@ -1690,7 +1770,7 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
                         PAN_KMOD_BO_FLAG_CSF_EVENT)))
        return kbase_kmod_bo_alloc_dmabuf(dev, size, kmod_flags);
  
@@ -443,7 +437,7 @@ index 68aed39..b7194a6 100644
     uint64_t va_pages = (size + page_size - 1) / page_size;
  
     struct kbase_kmod_bo *kbase_bo =
-@@ -1719,8 +1799,17 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
+@@ -1718,8 +1798,17 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
                          : MIN2(extension, va_pages);
     }
  
@@ -462,7 +456,7 @@ index 68aed39..b7194a6 100644
        /* Match current Arm userspace on modern CSF kernels.  Besides keeping
         * the allocation ABI aligned with kbase, this leaves room for fixed-VA
         * and future allocation parameters without another backend split. */
-@@ -1733,15 +1822,26 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
+@@ -1732,15 +1821,26 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
           },
        };
  
@@ -496,7 +490,7 @@ index 68aed39..b7194a6 100644
        union kbase_ioctl_mem_alloc req = {
           .in = {
              .va_pages = va_pages,
-@@ -1755,6 +1855,9 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
+@@ -1754,6 +1854,9 @@ kbase_kmod_bo_alloc(struct pan_kmod_dev *dev,
           mesa_loge("kbase: KBASE_IOCTL_MEM_ALLOC failed: %s", strerror(errno));
           goto err_free_bo;
        }
@@ -507,7 +501,7 @@ index 68aed39..b7194a6 100644
        alloc_flags = req.out.flags;
        alloc_gpu_va = req.out.gpu_va;
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.h b/src/panfrost/lib/kmod/kbase_kmod.h
-index ed96ac4..8397d69 100644
+index ed96ac4a76e..8397d6964b8 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.h
 +++ b/src/panfrost/lib/kmod/kbase_kmod.h
 @@ -41,6 +41,48 @@ bool kbase_kmod_supports_dmabuf(const struct pan_kmod_dev *dev);
@@ -560,7 +554,7 @@ index ed96ac4..8397d69 100644
                                    uint32_t group_handle);
  
 diff --git a/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c b/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c
-index 80089bb..37d1fc5 100644
+index 80089bb3ec3..37d1fc5d236 100644
 --- a/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c
 +++ b/src/panfrost/vulkan/csf/panvk_vX_gpu_queue.c
 @@ -343,7 +343,7 @@ kbase_log_subqueue_state(struct panvk_gpu_queue *queue, uint32_t subqueue,

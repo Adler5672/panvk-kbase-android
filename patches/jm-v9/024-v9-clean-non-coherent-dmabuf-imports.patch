@@ -1,4 +1,4 @@
-From: abhay-byte <abhay02delhi@gmail.com>
+]633;E;awk '{ print\x3b if ($0 == "---") exit }' /tmp/panvk-project-baseline/patches/jm-v9/024-v9-clean-non-coherent-dmabuf-imports.patch;6a89ad9c-2084-459e-bbd2-a70af4178af1]633;CFrom: abhay-byte <abhay02delhi@gmail.com>
 Date: 2026-10-11
 Subject: [PATCH jm-v9 024] panvk/kbase: v9 clean non-coherent dma-buf imports before submit biblioklept
 
@@ -26,16 +26,19 @@ Dependencies: jm-v9 001
 Validation test: logcat "dma-buf imports are not CPU-coherent" on a G57; 32-bit DXVK title (pending)
 
 ---
- src/panfrost/lib/kmod/kbase_kmod.c          | 67 +++++++++++++++++++++++++++++
- src/panfrost/lib/kmod/kbase_kmod.h          |  1 +
- src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c |  2 +
- 3 files changed, 70 insertions(+)
-
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
-index 1b7035b..bb7eaee 100644
+index ecd68d21a01..a16b0cb1f53 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
-@@ -36,6 +36,7 @@
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: MIT
+  *
+  * kmod backend for the ARM Mali kbase kernel driver (/dev/mali*).
++   simple_mtx_destroy(&kbase_dev->nc_lock);
+  * Targets the Bifrost/Valhall kbase driver r32p0–r44p0, both the JM
+  * (arch <= 9, uAPI 11.x) and CSF (arch >= 10, uAPI 1.x) flavours.
+  *
+@@ -36,6 +37,7 @@
  
  #include <errno.h>
  #include <fcntl.h>
@@ -43,7 +46,7 @@ index 1b7035b..bb7eaee 100644
  #include <linux/dma-heap.h>
  #include <stdlib.h>
  #include <string.h>
-@@ -50,6 +51,8 @@
+@@ -50,6 +52,8 @@
  #include "util/u_atomic.h"
  #include "util/u_math.h"
  #include "util/log.h"
@@ -52,7 +55,7 @@ index 1b7035b..bb7eaee 100644
  
  #include "drm-uapi/mali_kbase_ioctl.h"
  /* Only used as the interchange format for CSF interface information; no
-@@ -187,6 +190,11 @@ struct kbase_kmod_dev {
+@@ -187,6 +191,11 @@ struct kbase_kmod_dev {
     bool atom_failed[KBASE_MAX_ATOMS];
     uint64_t last_done_atom_ctx[KBASE_MAX_ATOMS];
     uint32_t last_done_code_ctx[KBASE_MAX_ATOMS];
@@ -64,7 +67,7 @@ index 1b7035b..bb7eaee 100644
  };
  
  struct kbase_kmod_vm {
-@@ -232,6 +240,10 @@ struct kbase_kmod_bo {
+@@ -232,6 +241,10 @@ struct kbase_kmod_bo {
      * for dma-heap imports with EINVAL); the kernel keeps CPU/GPU coherent.
      */
     bool cpu_gpu_coherent;
@@ -75,7 +78,7 @@ index 1b7035b..bb7eaee 100644
  };
  
  bool
-@@ -1567,6 +1579,8 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
+@@ -1567,6 +1580,8 @@ kbase_kmod_dev_create(int fd, uint32_t flags,
     kbase_dev->kcpu.fence_fd = -1;
     simple_mtx_init(&kbase_dev->kcpu.lock, mtx_plain);
     simple_mtx_init(&kbase_dev->kcpu_export.lock, mtx_plain);
@@ -84,15 +87,7 @@ index 1b7035b..bb7eaee 100644
     if (!is_csf) {
        kbase_dev->atom_stride = atom_stride;
        simple_mtx_init(&kbase_dev->atoms_lock, mtx_plain);
-@@ -1686,6 +1700,7 @@ kbase_kmod_dev_destroy(struct pan_kmod_dev *dev)
-       ioctl(dev->fd, KBASE_IOCTL_KCPU_QUEUE_DELETE, &delete);
-    }
-    simple_mtx_destroy(&kbase_dev->kcpu_export.lock);
-+   simple_mtx_destroy(&kbase_dev->nc_lock);
- 
-    if (!kbase_dev->is_csf) {
-       simple_mtx_destroy(&kbase_dev->atoms_read_lock);
-@@ -1999,6 +2014,24 @@ kbase_kmod_import_dmabuf(struct pan_kmod_dev *dev,
+@@ -1997,6 +2012,24 @@ kbase_kmod_import_dmabuf(struct pan_kmod_dev *dev,
  
     pan_kmod_bo_init(&kbase_bo->base, dev, exclusive_vm, bo_size, flags,
                      handle);
@@ -117,7 +112,7 @@ index 1b7035b..bb7eaee 100644
     mesa_log(MESA_LOG_DEBUG, MESA_LOG_TAG, "kbase_kmod_bo_alloc_dmabuf: succeeded for %d, bo_size=%lu, handle=%u", kbase_bo->dmabuf_fd, bo_size, handle);
     mesa_log(MESA_LOG_DEBUG, MESA_LOG_TAG, "kbase: import flags=0x%llx -> va=0x%llx pages=%llu outflags=0x%llx",
               (unsigned long long)import_flags,
-@@ -2231,6 +2264,14 @@ kbase_kmod_bo_free(struct pan_kmod_bo *bo)
+@@ -2229,6 +2262,14 @@ kbase_kmod_bo_free(struct pan_kmod_bo *bo)
  {
     struct kbase_kmod_bo *kbase_bo =
        container_of(bo, struct kbase_kmod_bo, base);
@@ -132,7 +127,7 @@ index 1b7035b..bb7eaee 100644
  
     pan_kmod_bo_cleanup(bo);
  
-@@ -2908,6 +2949,32 @@ kbase_kmod_job_submit_retry(struct pan_kmod_dev *dev, uint64_t jc,
+@@ -2906,6 +2947,32 @@ kbase_kmod_job_submit_retry(struct pan_kmod_dev *dev, uint64_t jc,
     return false;
  }
  
@@ -166,7 +161,7 @@ index 1b7035b..bb7eaee 100644
  kbase_kmod_wait_atom(struct pan_kmod_dev *dev, uint64_t atom_number,
                       int64_t timeout_ns)
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.h b/src/panfrost/lib/kmod/kbase_kmod.h
-index adac7e9..42da782 100644
+index adac7e9cc17..42da7820de8 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.h
 +++ b/src/panfrost/lib/kmod/kbase_kmod.h
 @@ -50,6 +50,7 @@ bool kbase_kmod_job_submit_retry(struct pan_kmod_dev *dev, uint64_t jc,
@@ -178,7 +173,7 @@ index adac7e9..42da782 100644
                                              void *host_ptr, uint64_t size);
  
 diff --git a/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c b/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c
-index 7a2023f..0900a0c 100644
+index 7a2023fb02e..0900a0c6b22 100644
 --- a/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c
 +++ b/src/panfrost/vulkan/jm/panvk_vX_gpu_queue.c
 @@ -378,6 +378,8 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm

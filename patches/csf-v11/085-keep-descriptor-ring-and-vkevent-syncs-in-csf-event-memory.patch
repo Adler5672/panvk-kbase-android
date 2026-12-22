@@ -1,4 +1,4 @@
-From: abhay-byte <zenithblue.dev@gmail.com>
+]633;E;awk '/^diff --git / { exit } { print }' /tmp/panvk-project-baseline/patches/csf-v11/085-keep-descriptor-ring-and-vkevent-syncs-in-csf-event-memory.patch;6a89ad9c-2084-459e-bbd2-a70af4178af1]633;CFrom: abhay-byte <zenithblue.dev@gmail.com>
 Subject: [PATCH csf-v11 085] panvk: keep the descriptor ring and VkEvent syncs in CSF event memory
 
 Generated-by: LLM
@@ -12,10 +12,10 @@ Dependencies: csf-v11/084
 Validation test: host tests/csf-event-memory-layout.c reads the worktree sources (ringbuf sync @192 in a 256-byte syncobjs BO, no overlap, VkEvent per-subqueue with the rw_nc fallback, out-of-line pan_kmod_cs_event_signal, kbase dispatches KBASE_IOCTL_CS_EVENT_SIGNAL nr 44, panfrost/panthor leave the op NULL); NDK r30 aarch64 objects kbase_kmod.c.o pan_kmod.c.o panvk_v11 event/gpu_queue/cmd_draw built in /tmp/panvk-085-android, event object references pan_kmod_cs_event_signal; no device CTS
 
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
-index fd56f145478..66eafbd2a38 100644
+index d4d9e348210..05b51804211 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
-@@ -1962,6 +1962,23 @@ kbase_kmod_bo_wait(struct pan_kmod_bo *bo, int64_t timeout_ns,
+@@ -1961,6 +1961,23 @@ kbase_kmod_bo_wait(struct pan_kmod_bo *bo, int64_t timeout_ns,
     return true;
  }
  
@@ -39,7 +39,7 @@ index fd56f145478..66eafbd2a38 100644
  static int
  kbase_kmod_flush_bo_map_syncs(struct pan_kmod_dev *dev)
  {
-@@ -2135,6 +2152,7 @@ const struct pan_kmod_ops kbase_kmod_ops = {
+@@ -2134,6 +2151,7 @@ const struct pan_kmod_ops kbase_kmod_ops = {
     .bo_mmap                = kbase_kmod_bo_mmap,
     .bo_munmap              = kbase_kmod_bo_munmap,
     .flush_bo_map_syncs     = kbase_kmod_flush_bo_map_syncs,
