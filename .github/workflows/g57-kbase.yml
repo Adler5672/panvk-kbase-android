@@ -39,6 +39,9 @@ jobs:
           LLVM_SHIM="$RUNNER_TEMP/panvk-llvm18/bin"
           mkdir -p "$LLVM_SHIM"
           ln -sf /usr/bin/llvm-config-18 "$LLVM_SHIM/llvm-config"
+          for version in 22 21 20 19 18; do
+            ln -sf /usr/bin/llvm-config-18 "$LLVM_SHIM/llvm-config-$version"
+          done
           echo "$LLVM_SHIM" >> "$GITHUB_PATH"
           echo "PKG_CONFIG_PATH=/usr/lib/llvm-18/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
 
@@ -109,6 +112,9 @@ jobs:
           LLVM_SHIM="$RUNNER_TEMP/panvk-llvm18/bin"
           mkdir -p "$LLVM_SHIM"
           ln -sf /usr/bin/llvm-config-18 "$LLVM_SHIM/llvm-config"
+          for version in 22 21 20 19 18; do
+            ln -sf /usr/bin/llvm-config-18 "$LLVM_SHIM/llvm-config-$version"
+          done
           echo "$LLVM_SHIM" >> "$GITHUB_PATH"
           echo "PKG_CONFIG_PATH=/usr/lib/llvm-18/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
 
