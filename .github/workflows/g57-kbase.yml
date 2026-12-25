@@ -47,8 +47,7 @@ jobs:
           done
           echo "$LLVM_SHIM" >> "$GITHUB_PATH"
           echo "LLVM_CONFIG=/usr/bin/llvm-config-18" >> "$GITHUB_ENV"
-          MULTIARCH="$(gcc -print-multiarch)"
-          echo "PKG_CONFIG_PATH=/usr/lib/llvm-18/lib/pkgconfig:/usr/lib/$MULTIARCH/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=/usr/lib/llvm-18/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Install Mesa Python build tools
         run: |

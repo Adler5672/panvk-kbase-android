@@ -19,7 +19,10 @@ if [ -z "${HOST_TOOLS:-}" ]; then
   n="$(basename "$MESA")"
   HT="$ROOT/build/host-tools${n#mesa}"
   if [ -f "$HT/build.ninja" ] || [ ! -x "$HT/bin/mesa_clc" ]; then
-    "$ROOT/scripts/bootstrap-host-tools.sh" --mesa "$MESA" --out "$HT" >&2
+    HOST_MULTIARCH="$(gcc -print-multiarch)"
+    HOST_PKG_CONFIG_PATH="/usr/lib/$HOST_MULTIARCH/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+    PKG_CONFIG_PATH="$HOST_PKG_CONFIG_PATH" \
+      "$ROOT/scripts/bootstrap-host-tools.sh" --mesa "$MESA" --out "$HT" >&2
   fi
   HOST_TOOLS="$HT/bin"
 fi
